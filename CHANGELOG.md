@@ -14,6 +14,10 @@
 
 ### Added
 
+- Antigravity 支持模型列表新增 `gemini-2.5-pro` 支持。（`src/auth/antigravity-models.ts`）
+
+- 桌面端服务设置新增「允许局域网访问」开关，无需手动编辑配置文件；开启前校验管理密钥，保存后提示重启，并展示可复制的多网卡 API 地址及实际运行端口。
+
 - Electron 桌面端新增应用内更新流程：打包模式下（macOS 除外）自动发现新版本并静默下载，更新状态经 Node 桥接层暴露给服务端；Dashboard 顶栏实时显示桌面端更新进度（发现版本 / 下载百分比，文案覆盖 en / zh / zh-TW / zh-HK / ja），下载完成后点击顶栏提示或更新入口即可就地重启安装，无需手动打开 Release 页，应用失败时顶栏显示错误。`GET /admin/update-status` 新增 `desktop` 字段，`POST /admin/check-update` 同时触发桌面端检查，`POST /admin/apply-update` 在桌面端更新已下载时直接重启安装并返回 `{restarting: true}`。移除旧的弹窗提示（update dialog）与「已下载后退出时安装」逻辑，改为一律从页面内触发；桌面模式下设置页隐藏随之失效的「自动下载安装包」「显示更新对话框」开关（配置字段保留以兼容旧配置解析）。（`packages/electron/electron/auto-updater.ts`、`packages/electron/electron/main.ts`、`packages/electron/src/electron-entry.ts`、`src/desktop-updater.ts`、`src/routes/admin/update.ts`、`shared/hooks/use-update-status.ts`、`shared/i18n/translations.ts`、`web/src/App.tsx`、`web/src/components/GeneralSettings.tsx`）
 
 - API Keys 支持自定义代理路由分配：可在添加与列表管理中为第三方 Key 单独绑定代理策略（全局默认、直连 bypass、自动轮询或指定具体代理节点），并新增 `PATCH /auth/api-keys/:id/proxy` 端点。（`src/auth/api-key-pool.ts`、`src/proxy/proxy-pool.ts`、`src/proxy/adapter-factory.ts`、`src/routes/api-keys.ts`、`web/src/components/ApiKeyManager.tsx`）
@@ -80,6 +84,8 @@
 - 新增「后备上游 (API Key)」账户类型：配置一个 baseUrl + apiKey，固定走 Responses 接口，仅在所有账号均不可用时作为最后兜底启用；添加账户弹窗可添加，账户列表末尾独占一行展示，支持卡片上编辑/删除，仅允许配置一个。（`src/auth/fallback-upstream.ts`、`src/routes/accounts.ts`、`src/routes/shared/proxy-handler.ts`、`web/src/components/FallbackUpstreamCard.tsx`、`web/src/components/AddAccount.tsx`）
 
 ### Fixed
+
+- 修复 `/v1/responses` 与 `/v1/responses/compact` 接口中 `string` 类型 `input` 被丢弃置空的问题，自动将其规范化包装为包含 `input_text` 的 user message，提升与 LiteLLM 等客户端的兼容性；修复 `/v1/responses` 在客户端省略 `stream` 参数时错误默认使用流式 SSE 的问题，使其按规范默认保持非流式 JSON 响应。Closes #866。
 
 - 修复 npm 离线包 `codex-proxy-npm.zip` 从未附加到 Release 的问题：上传步骤的触发条件要求事件为 `push` 且 ref 为 tag，但稳定版发布是通过 `workflow_dispatch --ref <tag>` 触发的（bot 推送的 tag 不会触发工作流），条件永不成立，步骤被静默跳过，导致 v2.1.16 / v2.1.17 等稳定版 Release 缺少该资产、README 推荐的 `/releases/latest/download/codex-proxy-npm.zip` 链接返回 404。改为仅依据 ref 是否为 tag 判断。（`.github/workflows/npm-publish.yml`）
 

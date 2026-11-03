@@ -1,3 +1,4 @@
+import { LanAccessSettings } from "./LanAccessSettings";
 import { useState, useCallback, useRef, useEffect } from "preact/hooks";
 import { useT } from "../../../shared/i18n/context";
 import { useGeneralSettings, type SystemPromptStrategy } from "../../../shared/hooks/use-general-settings";
@@ -278,6 +279,7 @@ export function GeneralSettings({ layoutMode, onLayoutModeChange, isDesktop = fa
         </div>
 
         <div class="px-5 py-2">
+          {isDesktop && <LanAccessSettings settings={gs} />}
           {/* Server Port */}
           <SettingItemControl
             label={t("generalSettingsPort")}
@@ -378,7 +380,7 @@ export function GeneralSettings({ layoutMode, onLayoutModeChange, isDesktop = fa
               value={displayDefaultModel}
               onInput={(e) => setDraftDefaultModel((e.target as HTMLInputElement).value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleSaveDefaultModel(); }}
-              placeholder="gpt-5.2-codex"
+              placeholder="gpt-6.1-sol"
             />
           </SettingItemControl>
 
@@ -401,7 +403,7 @@ export function GeneralSettings({ layoutMode, onLayoutModeChange, isDesktop = fa
               list="image-host-model-allowed-models"
               onInput={(e) => setDraftImageHostModel((e.target as HTMLInputElement).value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleSaveImageHostModel(); }}
-              placeholder="gpt-5.5"
+              placeholder="gpt-6.1-sol"
             />
             <datalist id="image-host-model-allowed-models">
               {currentImageHostModelAllowedModels.map((model: string) => <option key={model} value={model} />)}
