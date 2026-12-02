@@ -2,6 +2,12 @@ name: Lite package CI
 
 on:
   workflow_dispatch:
+  push:
+    branches: [dev, main]
+
+concurrency:
+  group: lite-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
