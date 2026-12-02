@@ -11,6 +11,14 @@ describe("ANTIGRAVITY_SUPPORTED_MODELS", () => {
     });
   });
 
+  it("includes gemini-4-hydrogen-medium", () => {
+    expect(ANTIGRAVITY_SUPPORTED_MODELS).toContainEqual({
+      id: "gemini-4-hydrogen-medium",
+      displayName: "Gemini 4 Hydrogen (Medium)",
+      family: "gemini",
+    });
+  });
+
   it("does not have duplicate model IDs", () => {
     const ids = ANTIGRAVITY_SUPPORTED_MODELS.map((m) => m.id);
     const uniqueIds = new Set(ids);

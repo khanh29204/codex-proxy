@@ -45,4 +45,5 @@ export const ANTIGRAVITY_SUPPORTED_MODELS: AntigravitySupportedModel[] = [
   { id: "gemini-3.8-flash-tiered", displayName: "Gemini 3.8 Flash Tiered", family: "gemini" },
   { id: "gemini-3-pro-preview", displayName: "Gemini 3 Pro Preview", family: "gemini" },
   { id: "gemini-3-pro-image", displayName: "Gemini 3 Pro Image", family: "gemini" },
+  { id: "gemini-4-hydrogen-medium", displayName: "Gemini 4 Hydrogen (Medium)", family: "gemini" },
 ];
