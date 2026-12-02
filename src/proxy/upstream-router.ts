@@ -85,7 +85,19 @@ export class UpstreamRouter {
       }
     }
 
-    if (explicitProvider?.tag === "antigravity") return { kind: "not-found" };
+    if (explicitProvider?.tag === "antigravity") {
+      // Passthrough: any model name after "antigravity:" goes upstream as-is via an active account.
+      // One entry per refresh token (first wins) keeps the adapter/token cache and LRU per account.
+      const accounts = new Map<string, ApiKeyEntry>();
+      for (const e of this.apiKeyPool?.getByProvider("antigravity") ?? []) {
+        if (!accounts.has(e.apiKey)) accounts.set(e.apiKey, e);
+      }
+      const bareModel = explicitProvider.bareModel.trim();
+      if (!bareModel || accounts.size === 0 || !this.apiKeyPool || !this.adapterFactory) return { kind: "not-found" };
+      const entry = pickLeastRecentlyUsed([...accounts.values()]);
+      this.apiKeyPool.markUsed(entry.id);
+      return { kind: "api-key", adapter: this.getOrCreateDynamicAdapter(entry), entry, resolvedModel: bareModel };
+    }
 
     if (explicitProvider) {
       const adapter = this.adapters.get(explicitProvider.tag);
@@ -184,10 +196,13 @@ export class UpstreamRouter {
 
 function pickLeastRecentlyUsed(entries: ApiKeyEntry[]): ApiKeyEntry {
   let best = entries[0];
+  let bestAt = best.lastUsedAt;
+  if (!bestAt) return best; // never used → pick immediately
   for (let i = 1; i < entries.length; i++) {
     const e = entries[i];
-    if (!e.lastUsedAt) return e; // never used → pick immediately
-    if (!best.lastUsedAt || e.lastUsedAt < best.lastUsedAt) best = e;
+    const at = e.lastUsedAt;
+    if (!at) return e;
+    if (at < bestAt) { best = e; bestAt = at; }
   }
   return best;
 }

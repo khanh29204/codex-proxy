@@ -485,10 +485,13 @@ function normalizeEntry(entry: PersistedApiKeyEntry): ApiKeyEntry {
 
 function pickLeastRecentlyUsed(entries: ApiKeyEntry[]): ApiKeyEntry {
   let best = entries[0];
+  let bestAt = best.lastUsedAt;
+  if (!bestAt) return best;
   for (let i = 1; i < entries.length; i++) {
     const entry = entries[i];
-    if (!entry.lastUsedAt) return entry;
-    if (!best.lastUsedAt || entry.lastUsedAt < best.lastUsedAt) best = entry;
+    const at = entry.lastUsedAt;
+    if (!at) return entry;
+    if (at < bestAt) { best = entry; bestAt = at; }
   }
   return best;
 }

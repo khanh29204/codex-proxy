@@ -230,4 +230,40 @@ describe("UpstreamRouter with ApiKeyPool", () => {
     }
     expect(router.isCodexModel("google/gemma-4-26b-a4b-it:free")).toBe(false);
   });
+
+  describe("antigravity: passthrough", () => {
+    function setup() {
+      const router = new UpstreamRouter(new Map([["codex", mockAdapter("codex")]]), {}, "codex");
+      router.setApiKeyPool(pool, mockFactory);
+      return router;
+    }
+
+    it("routes an unlisted model through an active antigravity account as-is", () => {
+      pool.add({ provider: "antigravity", model: "gemini-2.5-pro", apiKey: "rt1", capabilities: ["chat"] });
+
+      const match = setup().resolveMatch("antigravity:gemini-9-future");
+      expect(match.kind).toBe("api-key");
+      if (match.kind === "api-key") expect(match.resolvedModel).toBe("gemini-9-future");
+    });
+
+    it("rotates by account, not by per-model entry", () => {
+      for (const model of ["gemini-2.5-pro", "gemini-2.5-flash"]) {
+        pool.add({ provider: "antigravity", model, apiKey: "rt1", capabilities: ["chat"] });
+      }
+      pool.add({ provider: "antigravity", model: "gemini-2.5-pro", apiKey: "rt2", capabilities: ["chat"] });
+
+      const router = setup();
+      const keys = [1, 2].map(() => {
+        const match = router.resolveMatch("antigravity:gemini-9-future");
+        return match.kind === "api-key" ? match.entry.apiKey : null;
+      });
+      expect(new Set(keys)).toEqual(new Set(["rt1", "rt2"]));
+    });
+
+    it("returns not-found without an antigravity account or with an empty model", () => {
+      expect(setup().resolveMatch("antigravity:gemini-9-future").kind).toBe("not-found");
+      pool.add({ provider: "antigravity", model: "gemini-2.5-pro", apiKey: "rt1", capabilities: ["chat"] });
+      expect(setup().resolveMatch("antigravity: ").kind).toBe("not-found");
+    });
+  });
 });
