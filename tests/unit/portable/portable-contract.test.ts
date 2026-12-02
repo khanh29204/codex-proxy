@@ -241,24 +241,25 @@ describe("No-Node Lite distribution contract", () => {
     expect(workflow).toContain("gh release upload \"$TAG\" portable-release/*.zip");
   });
 
-  it("has an optional manually dispatched Lite CI workflow", () => {
+  it("has a Lite CI workflow limited to Linux x64/arm64", () => {
     const workflow = readFileSync(LITE_CI_WORKFLOW, "utf8");
     expect(workflow).not.toContain("pull_request:");
     expect(workflow).toContain("workflow_dispatch:");
+    expect(workflow).toContain("branches: [dev, main]");
     expect(workflow).toContain("contents: read");
     expect(workflow).toContain("codex-proxy-lite-${{ github.run_number }}");
     expect(workflow).toContain("Build Lite zip");
-    expect(workflow).toContain("Build WebView2 hosts");
-    expect(workflow).toContain("MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}");
-    expect(workflow).not.toContain("MicrosoftEdgeWebView2Setup.exe");
-    expect(workflow).not.toContain("download-webview2-bootstrapper");
     expect(workflow).toContain("test-portable.mjs");
+    expect(workflow).toContain("--linux-only");
     expect(workflow).toContain("cross-platform");
-    expect(workflow).toContain("native-musl:");
-    expect(workflow).toContain("build:linux-x64-musl");
-    expect(workflow).toContain("musl-smoke:");
-    expect(workflow).toContain("macos-latest");
     expect(workflow).toContain("ubuntu-latest");
+    expect(workflow).toContain("ubuntu-24.04-arm");
+    expect(workflow).toContain("linux-x64-musl");
+    expect(workflow).toContain("linux-arm64-musl");
+    expect(workflow).toContain("musl-smoke:");
+    expect(workflow).toContain("--require-linux-arm64-musl");
+    expect(workflow).not.toContain("macos-");
+    expect(workflow).not.toContain("windows-latest");
     expect(workflow).not.toContain("gh release upload");
   });
 });

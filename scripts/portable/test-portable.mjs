@@ -20,15 +20,19 @@ function parseArgs(argv) {
     requireWindowsExe: false,
     requireWebView2: false,
     requireLinuxX64Musl: false,
+    requireLinuxArm64Musl: false,
+    linuxOnly: false,
     testNativeLauncher: false,
     skipRuntime: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--keep") options.keep = true;
+    else if (arg === "--linux-only") options.linuxOnly = true;
     else if (arg === "--require-windows-exe") options.requireWindowsExe = true;
     else if (arg === "--require-webview2") options.requireWebView2 = true;
     else if (arg === "--require-linux-x64-musl") options.requireLinuxX64Musl = true;
+    else if (arg === "--require-linux-arm64-musl") options.requireLinuxArm64Musl = true;
     else if (arg === "--test-native-launcher") options.testNativeLauncher = true;
     else if (arg === "--skip-runtime") options.skipRuntime = true;
     else if (arg === "--archive") options.archive = argv[++i];
@@ -235,6 +239,12 @@ function archiveContract(entries, extract, options) {
       "Portable archive is missing native/codex-tls.linux-x64-musl.node",
     );
   }
+  if (options.requireLinuxArm64Musl) {
+    assert(
+      nativeFiles.includes("native/codex-tls.linux-arm64-musl.node"),
+      "Portable archive is missing native/codex-tls.linux-arm64-musl.node",
+    );
+  }
   const candidates = nativeCandidates(process.platform, process.arch);
   if (candidates.length > 0) {
     assert(
@@ -247,12 +257,17 @@ function archiveContract(entries, extract, options) {
   // triple the release matrix produces. A cross-platform name collision could
   // otherwise silently overwrite one addon with another, and each CI job only
   // checks its own platform, so a missing platform would go unnoticed.
-  const REQUIRED_NATIVE_TARGETS = [
-    ["win32", "x64"],
-    ["darwin", "arm64"],
-    ["darwin", "x64"],
-    ["linux", "x64"],
-  ];
+  const REQUIRED_NATIVE_TARGETS = options.linuxOnly
+    ? [
+      ["linux", "x64"],
+      ["linux", "arm64"],
+    ]
+    : [
+      ["win32", "x64"],
+      ["darwin", "arm64"],
+      ["darwin", "x64"],
+      ["linux", "x64"],
+    ];
   for (const [targetPlatform, targetArch] of REQUIRED_NATIVE_TARGETS) {
     const targetSuffixes = nativeCandidates(targetPlatform, targetArch);
     assert(

@@ -40,7 +40,13 @@ async function close(server) {
 async function main() {
   const packageDir = parseArgs(process.argv.slice(2));
   const nativeDir = join(packageDir, "native");
-  const addonPath = join(nativeDir, "codex-tls.linux-x64-musl.node");
+  // The script runs in an Alpine container of the host architecture.
+  const target = {
+    x64: { triple: "linux-x64-musl", machine: 0x3e, label: "x86-64" },
+    arm64: { triple: "linux-arm64-musl", machine: 0xb7, label: "AArch64" },
+  }[process.arch];
+  assert(target, "unsupported musl smoke architecture: " + process.arch);
+  const addonPath = join(nativeDir, `codex-tls.${target.triple}.node`);
   const loaderPath = join(nativeDir, "index.js");
 
   assert(existsSync(addonPath), "musl native addon is missing: " + addonPath);
@@ -52,8 +58,8 @@ async function main() {
     "musl native addon is not an ELF image");
   assert(image[4] === 2 && image[5] === 1,
     "musl native addon is not a little-endian 64-bit ELF image");
-  assert(image.readUInt16LE(18) === 0x3e,
-    "musl native addon is not an x86-64 ELF image");
+  assert(image.readUInt16LE(18) === target.machine,
+    "musl native addon is not an " + target.label + " ELF image");
 
   // Requiring the generated loader verifies musl detection and binding
   // selection, rather than only checking the .node filename.
@@ -89,7 +95,7 @@ async function main() {
     await close(server);
   }
 
-  console.log("[native-musl-test] PASS loaded linux-x64-musl addon and completed local HTTP GET");
+  console.log("[native-musl-test] PASS loaded " + target.triple + " addon and completed local HTTP GET");
 }
 
 main().catch((error) => {
