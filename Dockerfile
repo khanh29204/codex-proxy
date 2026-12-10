@@ -1,6 +1,6 @@
 # ── Stage 1: Build native TLS addon (Rust → .node) ──────────────────
 # Share the exact Node runtime with the app while keeping Rust in this stage.
-FROM node:22.23.4-slim AS node-runtime
+FROM node:22-slim AS node-runtime
 
 FROM rust:1-slim AS native-builder
 COPY --from=node-runtime /usr/local/ /usr/local/
